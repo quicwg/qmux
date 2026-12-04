@@ -371,7 +371,9 @@ PROTOCOL_VIOLATION.
 
 The frame type (0x3f5153300d0a0d0a; "\xffQMX\r\n\r\n" on wire) has been chosen
 so that it can be used to disambiguate QMux from HTTP/1.1 {{?HTTP1=RFC9112}} and
-HTTP/2.
+HTTP/2. The encoded frame type follows the Size field of the first QMux Record
+({{records}}), so an endpoint using it for this purpose parses that field
+first.
 
 
 ## QX_PING Frames
