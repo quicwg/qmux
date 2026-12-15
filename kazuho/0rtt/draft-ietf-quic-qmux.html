@@ -1899,8 +1899,10 @@ maximum declared by the peer.<a href="#section-5.2-4" class="pilcrow">¶</a></p>
 <p id="section-5.2-5">When receiving a QMux Record with a Frames field that exceeds the declared
 maximum, receivers <span class="bcp14">MUST</span> close the connection with an error of type
 FRAME_ENCODING_ERROR.<a href="#section-5.2-5" class="pilcrow">¶</a></p>
-<p id="section-5.2-6">Storing the <code>max_record_size</code> transport parameter for 0-RTT is mandatory; see
-<span><a href="https://rfc-editor.org/rfc/rfc9000#section-7.4.1" class="relref">Section 7.4.1</a> of [<a href="#QUIC" class="cite xref">QUIC</a>]</span>.<a href="#section-5.2-6" class="pilcrow">¶</a></p>
+<p id="section-5.2-6">When using 0-RTT, clients <span class="bcp14">MUST</span> remember the value of the <code>max_record_size</code>
+transport parameter (<span><a href="https://rfc-editor.org/rfc/rfc9000#section-7.4.1" class="relref">Section 7.4.1</a> of [<a href="#QUIC" class="cite xref">QUIC</a>]</span>). This allows the use of QMux
+Records larger than the default in 0-RTT. When the server accepts 0-RTT data,
+the server <span class="bcp14">MUST NOT</span> set a value smaller than the remembered value.<a href="#section-5.2-6" class="pilcrow">¶</a></p>
 <p id="section-5.2-7">This document does not specify the use of the <code>max_record_size</code> transport
 parameter with QUIC version 1. Absent such a specification, the
 <code>max_record_size</code> transport parameter is ignored by QUIC version 1 endpoints as
@@ -2238,9 +2240,11 @@ resource-exhaustion attacks.<a href="#section-12.1-1" class="pilcrow">¶</a></p>
 attack, except via the application protocol information it might carry. QMux
 frames, including QX_TRANSPORT_PARAMETERS and QX_PING frames, affect only the
 connection on which they are received, and do not produce effects that last
-beyond the lifetime of that connection. An application protocol that uses QMux
-<span class="bcp14">MUST</span> describe how the protocol uses 0-RTT and the measures that are employed to
-protect against replay attack.<a href="#section-12.2-1" class="pilcrow">¶</a></p>
+beyond the lifetime of that connection.<a href="#section-12.2-1" class="pilcrow">¶</a></p>
+<p id="section-12.2-2">While this document specifies how QMux itself handles 0-RTT, it is up to each
+application protocol that uses QMux to specify which messages or interactions
+are safe to use with 0-RTT, and how to handle the situation when the server
+rejects 0-RTT, as required by <span><a href="https://rfc-editor.org/rfc/rfc8446#appendix-E.5" class="relref">Appendix E.5</a> of [<a href="#TLS13" class="cite xref">TLS13</a>]</span>.<a href="#section-12.2-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="denial-of-service">
