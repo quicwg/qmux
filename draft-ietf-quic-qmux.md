@@ -376,8 +376,10 @@ HTTP/2.
 
 ## QX_PING Frames
 
-In QMux, QX_PING frames allow endpoints to test peer reachability above the
-underlying transport.
+In QMux, QX_PING frames allow endpoints to generate traffic without affecting
+stream or flow control state and elicit a response from the peer. Endpoints can
+use them to keep the connection alive (see {{idle-timeout}}), or to test peer
+reachability above the underlying transport.
 
 QX_PING frames are formatted as shown in {{fig-qx-ping}}.
 
@@ -539,7 +541,7 @@ A QMux connection can be terminated by an idle timeout, by a CONNECTION_CLOSE
 frame, or by observing a closure of the underlying transport.
 
 
-## Idle Timeout
+## Idle Timeout {#idle-timeout}
 
 In QUIC version 1, the idle timer is reset whenever a packet is received and
 processed successfully, including acknowledgment-only packets. It also raises
@@ -569,6 +571,16 @@ of QMux; e.g., a  Network Address Translator {{?RFC7857}} that discards its
 mapping. QX_PING frames can be used to elicit a peer response, which could keep
 inactivity timers at lower transport layers and intermediaries from causing
 premature connection termination.
+
+When an endpoint sends too little to fill the send buffer, the idle timer keeps
+being reset even after the peer has gone away, and the connection is terminated
+only when the underlying transport gives up on retransmission, which can take a
+long time. Endpoints can detect the peer going away earlier by reducing the
+timeout of the underlying transport for unacknowledged data (e.g., the
+`TCP_USER_TIMEOUT` socket option of Linux). However, unlike in QUIC, how long
+acknowledgments have been absent in TCP does not necessarily reflect how long
+the peer QMux stack has been idle. Therefore, endpoints that reduce the TCP
+timeout need to do so conservatively.
 
 
 ## Initiating a Connection Close
