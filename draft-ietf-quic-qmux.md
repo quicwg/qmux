@@ -402,6 +402,9 @@ When sending QX_PING frames of type 0x348c67529ef8c7bd, endpoints MUST send
 strictly increasing values in the Sequence Number field, since that allows the
 endpoints to identify to which ping the peer has responded.
 
+An endpoint MUST respond to a QX_PING frame of type 0x348c67529ef8c7bd by
+sending a QX_PING frame of type 0x348c67529ef8c7be.
+
 When sending QX_PING frames of type 0x348c67529ef8c7be in response, endpoints
 MUST echo the Sequence Number that they received.
 
