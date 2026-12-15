@@ -511,8 +511,10 @@ When receiving a QMux Record with a Frames field that exceeds the declared
 maximum, receivers MUST close the connection with an error of type
 FRAME_ENCODING_ERROR.
 
-Storing the `max_record_size` transport parameter for 0-RTT is mandatory; see
-{{Section 7.4.1 of QUIC}}.
+When using 0-RTT, clients MUST remember the value of the `max_record_size`
+transport parameter ({{Section 7.4.1 of QUIC}}). This allows the use of QMux
+Records larger than the default in 0-RTT. When the server accepts 0-RTT data,
+the server MUST NOT set a value smaller than the remembered value.
 
 This document does not specify the use of the `max_record_size` transport
 parameter with QUIC version 1. Absent such a specification, the
@@ -812,9 +814,12 @@ As in QUIC ({{Section 9.2 of QUIC-TLS}}), QMux is not vulnerable to replay
 attack, except via the application protocol information it might carry. QMux
 frames, including QX_TRANSPORT_PARAMETERS and QX_PING frames, affect only the
 connection on which they are received, and do not produce effects that last
-beyond the lifetime of that connection. An application protocol that uses QMux
-MUST describe how the protocol uses 0-RTT and the measures that are employed to
-protect against replay attack.
+beyond the lifetime of that connection.
+
+While this document specifies how QMux itself handles 0-RTT, it is up to each
+application protocol that uses QMux to specify which messages or interactions
+are safe to use with 0-RTT, and how to handle the situation when the server
+rejects 0-RTT, as required by {{Appendix E.5 of TLS13}}.
 
 
 ## Denial of Service
