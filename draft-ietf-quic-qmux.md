@@ -511,6 +511,11 @@ When receiving a QMux Record with a Frames field that exceeds the declared
 maximum, receivers MUST close the connection with an error of type
 FRAME_ENCODING_ERROR.
 
+When using 0-RTT, clients MUST remember the value of the `max_record_size`
+transport parameter ({{Section 7.4.1 of QUIC}}). This allows the use of QMux
+Records larger than the default in 0-RTT. When the server accepts 0-RTT data,
+the server MUST NOT set a value smaller than the remembered value.
+
 This document does not specify the use of the `max_record_size` transport
 parameter with QUIC version 1. Absent such a specification, the
 `max_record_size` transport parameter is ignored by QUIC version 1 endpoints as
@@ -654,6 +659,12 @@ that comply with the restrictions in {{Section 7.4.1 of QUIC}}. This preserves
 QUIC's 0-RTT compatibility model and avoids requiring an additional round trip
 to learn peer transport parameters on resumed connections.
 
+When the server rejects early data, the early data is considered not sent, as in
+TLS ({{Section 4.2.10 of TLS13}}). As in QUIC ({{Section 4.6.2 of QUIC-TLS}}),
+the client MUST reset the state of all streams, including application state
+bound to those streams. As a result, the first frame that the client sends after
+the handshake is a QX_TRANSPORT_PARAMETERS frame ({{qx-tp-frames}}).
+
 
 # Extensions
 
@@ -795,6 +806,20 @@ QMux inherits many of the security properties and considerations laid out in
 Failure to follow the forward-progress requirements in
 {{forward-progress-flow-control}} can lead to deadlock and can be exploited for
 resource-exhaustion attacks.
+
+
+## Replay Attacks with 0-RTT
+
+As in QUIC ({{Section 9.2 of QUIC-TLS}}), QMux is not vulnerable to replay
+attack, except via the application protocol information it might carry. QMux
+frames, including QX_TRANSPORT_PARAMETERS and QX_PING frames, affect only the
+connection on which they are received, and do not produce effects that last
+beyond the lifetime of that connection.
+
+While this document specifies how QMux itself handles 0-RTT, it is up to each
+application protocol that uses QMux to specify which messages or interactions
+are safe to use with 0-RTT, and how to handle the situation when the server
+rejects 0-RTT, as required by {{Appendix E.5 of TLS13}}.
 
 
 ## Denial of Service
