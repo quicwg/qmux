@@ -48,7 +48,7 @@ One downside is that QUIC, being based on UDP, is not as universally accessible
 as TCP {{?TCP=RFC9293}}, due to occasionally being blocked by middleboxes.
 
 Another downside is that QUIC is computationally more expensive compared to TLS
-{{!TLS13=RFC8446}} over TCP. This increased cost is partly because QUIC encrypts
+{{!TLS13=RFC9846}} over TCP. This increased cost is partly because QUIC encrypts
 each packet, which is smaller than the encryption unit of TLS, leading to more
 overhead, and partly because UDP is less optimized within computing
 infrastructures.
