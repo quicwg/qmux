@@ -5,12 +5,12 @@
 QUIC                                                              K. Oku
 Internet-Draft                                                    Fastly
 Intended status: Standards Track                               L. Pardue
-Expires: 7 May 2027                                                Apple
+Expires: 18 June 2027                                              Apple
                                                               J. Iyengar
                                                                  Netflix
                                                               E. Kinnear
                                                                    Apple
-                                                         3 November 2026
+                                                        15 December 2026
 
 
                                   QMux
@@ -48,7 +48,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 7 May 2027.
+   This Internet-Draft will expire on 18 June 2027.
 
 Copyright Notice
 
@@ -104,7 +104,6 @@ Table of Contents
    14. References
      14.1.  Normative References
      14.2.  Informative References
-   Appendix A.  Other Underlying Transports
    Acknowledgments
    Change Log
      Since draft-ietf-quic-qmux-01
@@ -149,8 +148,8 @@ Table of Contents
    To reduce or eliminate the costs associated with duplicated efforts
    in providing services on top of both transport protocols, this
    document specifies a polyfill that allows application protocols built
-   on QUIC to run on transport protocols that provide a single bi-
-   directional, byte-oriented stream, such as TLS over TCP.
+   on QUIC to run on transport protocols that provide single bi-
+   directional, byte-oriented stream such as TCP or TLS.
 
    The specified polyfill provides a compatibility layer for the set of
    operations (i.e., API) required by QUIC, as specified in Section 2.4
@@ -212,11 +211,9 @@ Table of Contents
 
 3.  The Protocol
 
-   This document defines QMux over TLS [TLS13] over TCP [TCP].  QMux can
-   also be used on other transports that provide a bi-directional, byte-
-   oriented stream that is ordered and reliable, along with the other
-   capabilities described in Section 3.1, but this document does not
-   specify their use; see Appendix A.
+   QMux can be used on any transport that provides a bi-directional,
+   byte-oriented stream that is ordered and reliable; for details, see
+   Section 3.1.
 
    QMux transfers one or more QUIC frames within a QMux record; see
    Section 3.2.  Neither QUIC frames nor QMux records are encrypted in
@@ -261,8 +258,13 @@ Table of Contents
 
    TLS over TCP, combined with the Application-Layer Protocol
    Negotiation extension (ALPN) [ALPN], provides all these capabilities.
-   Other underlying transports can be used if they provide equivalent
-   capabilities; see Appendix A.
+
+   UNIX sockets are an example that provide in-order and guaranteed
+   delivery only.  Congestion control is not employed, as UNIX sockets
+   do not face a shared bottleneck.  Confidentiality and integrity
+   protection are deemed unnecessary in environments where the operating
+   system is trusted.  Agreement on the application protocol can be
+   achieved by using different listening sockets.
 
 3.2.  QMux Records
 
@@ -464,8 +466,11 @@ Table of Contents
 
 4.3.  QX_PING Frames
 
-   In QMux, QX_PING frames allow endpoints to test peer reachability
-   above the underlying transport.
+   In QMux, QX_PING frames allow endpoints to generate traffic without
+   affecting stream or flow control state and elicit a response from the
+   peer.  Endpoints can use them to keep the connection alive (see
+   Section 7.1), or to test peer reachability above the underlying
+   transport.
 
    QX_PING frames are formatted as shown in Figure 3.
 
@@ -680,6 +685,17 @@ Table of Contents
    peer response, which could keep inactivity timers at lower transport
    layers and intermediaries from causing premature connection
    termination.
+
+   When an endpoint sends too little to fill the send buffer, the idle
+   timer keeps being reset even after the peer has gone away, and the
+   connection is terminated only when the underlying transport gives up
+   on retransmission, which can take a long time.  Endpoints can detect
+   the peer going away earlier by reducing the timeout of the underlying
+   transport for unacknowledged data (e.g., the TCP_USER_TIMEOUT socket
+   option of Linux).  However, unlike in QUIC, how long acknowledgments
+   have been absent in TCP does not necessarily reflect how long the
+   peer QMux stack has been idle.  Therefore, endpoints that reduce the
+   TCP timeout need to do so conservatively.
 
 7.2.  Initiating a Connection Close
 
@@ -1013,10 +1029,6 @@ Table of Contents
               2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
               May 2017, <https://www.rfc-editor.org/rfc/rfc8174>.
 
-   [TCP]      Eddy, W., Ed., "Transmission Control Protocol (TCP)",
-              STD 7, RFC 9293, DOI 10.17487/RFC9293, August 2022,
-              <https://www.rfc-editor.org/rfc/rfc9293>.
-
    [TLS13]    Rescorla, E., "The Transport Layer Security (TLS) Protocol
               Version 1.3", RFC 8446, DOI 10.17487/RFC8446, August 2018,
               <https://www.rfc-editor.org/rfc/rfc8446>.
@@ -1070,6 +1082,10 @@ Table of Contents
               Resource Records)", RFC 9460, DOI 10.17487/RFC9460,
               November 2023, <https://www.rfc-editor.org/rfc/rfc9460>.
 
+   [TCP]      Eddy, W., Ed., "Transmission Control Protocol (TCP)",
+              STD 7, RFC 9293, DOI 10.17487/RFC9293, August 2022,
+              <https://www.rfc-editor.org/rfc/rfc9293>.
+
    [UDP]      Postel, J., "User Datagram Protocol", STD 6, RFC 768,
               DOI 10.17487/RFC768, August 1980,
               <https://www.rfc-editor.org/rfc/rfc768>.
@@ -1087,30 +1103,6 @@ Table of Contents
               ietf-webtrans-http3-17, 2 November 2026,
               <https://datatracker.ietf.org/doc/html/draft-ietf-
               webtrans-http3-17>.
-
-Appendix A.  Other Underlying Transports
-
-   An underlying transport other than TLS over TCP is not defined in
-   this document.  QMux can be used over any underlying transport that
-   provides the capabilities described in Section 3.1, and such a
-   transport can be specified separately.  A specification for such a
-   transport needs to describe how each capability is provided,
-   especially how endpoints authenticate each other and agree on the
-   application protocol.
-
-   Without ALPN, application protocols that use QMux over such
-   transports cannot be discovered using SVCB records [SVCB], which
-   identify application protocols by their ALPN identifiers.
-
-   UNIX sockets, for example, provide in-order and guaranteed delivery.
-   Congestion control is not needed, as UNIX sockets do not share a
-   bottleneck.  Peer authentication, confidentiality, and integrity
-   protection come from the operating system's process isolation and
-   access controls rather than from a security protocol, and endpoints
-   agree on the application protocol out of band, such as by using a
-   different listening socket for each protocol.  Note that this
-   description of UNIX sockets is illustrative, not a complete
-   specification.
 
 Acknowledgments
 
